@@ -3,7 +3,7 @@ import pandas as pd
 
 df = pd.read_csv("weather_data.csv")
 
-with sqlite3.connect("demo.db") as conn:
+with sqlite3.connect("demos.db") as conn:
     conn.execute("""
         CREATE TABLE IF NOT EXISTS weather (
             date TEXT PRIMARY KEY,

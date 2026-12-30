@@ -13,7 +13,7 @@ import ml
 
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(32)  # logins reset when the server restarts
-app.config["DATABASE"] = "demo.db"
+app.config["DATABASE"] = "demos.db"
 
 # slug: (menu label, database column, unit)
 FEATURES = {
@@ -132,7 +132,7 @@ def forecast():
     rows, trained, last, error = [], None, None, None
     try:
         if series.dropna().empty:
-            raise ValueError("No weather data in demo.db.")
+            raise ValueError("No weather data in demos.db.")
         series = series[:series.last_valid_index()]
         last = series.index[-1].date()
         pred, trained = ml.forecast(column, series, days)
@@ -157,7 +157,7 @@ def compare():
     rows, stats, trained, error = [], None, None, None
     try:
         if last is None:
-            raise ValueError("No weather data in demo.db.")
+            raise ValueError("No weather data in demos.db.")
         if start > end or (end - start).days > 1100:
             raise ValueError("Pick a start before the end, at most 3 years apart.")
         table, trained = ml.compare(column, series, pd.Timestamp(start), pd.Timestamp(end))
