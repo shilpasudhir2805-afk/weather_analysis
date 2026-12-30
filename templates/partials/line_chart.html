@@ -1,0 +1,13 @@
+<div class="chart"><canvas id="lines"></canvas></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  const rows = {{ rows | tojson }};
+  const names = {{ names | tojson }};
+  new Chart(document.getElementById("lines"), {
+    type: "line",
+    data: {labels: rows.map(r => r[0]), datasets: names.map((n, i) => ({
+      label: n, data: rows.map(r => r[i + 1]),
+      borderColor: ["#d9822b", "#0b6e75"][i], pointRadius: 2}))},
+    options: {maintainAspectRatio: false}
+  });
+</script>

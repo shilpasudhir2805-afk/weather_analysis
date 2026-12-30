@@ -1,0 +1,16 @@
+<nav>
+  <a href="{{ url_for('home') }}">Home</a>
+  {% for slug, f in features.items() %}<a href="{{ url_for('feature', slug=slug) }}">{{ f[0] }}</a>{% endfor %}
+  <a href="{{ url_for('forecast') }}">Forecast</a>
+  <a href="{{ url_for('compare') }}">Compare</a>
+  <span class="account">
+    {% if session.user %}
+      {% if session.role == 'admin' %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button>Log out</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('signin') }}">Log in</a>
+    {% endif %}
+  </span>
+</nav>

@@ -1,0 +1,5 @@
+<aside>
+  {% for key, p in admin_pages.items() %}
+    <a href="{{ url_for('admin', page=key) }}" {% if key == page %}aria-current="page"{% endif %}>{{ p[0] }}</a>
+  {% endfor %}
+</aside>

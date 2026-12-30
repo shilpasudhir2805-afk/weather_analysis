@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ label }}</h1>
+{% if rows %}
+  <p>Monthly average ({{ unit }})</p>
+  <div class="chart"><canvas id="chart"></canvas></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script>
+    const rows = {{ rows | tojson }};
+    new Chart(document.getElementById("chart"), {
+      type: "line",
+      data: {labels: rows.map(r => r[0]), datasets: [{label: {{ label | tojson }},
+             data: rows.map(r => r[1]), borderColor: "#0b6e75", pointRadius: 0}]},
+      options: {maintainAspectRatio: false}
+    });
+  </script>
+{% else %}
+  <p>No weather data yet. Load it into demo.db, then refresh this page.</p>
+{% endif %}
+{% endblock %}

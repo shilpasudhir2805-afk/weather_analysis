@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block sidebar %}{% include "partials/sidebar.html" %}{% endblock %}
+{% block content %}
+<h1>{{ admin_pages[page][0] }}</h1>
+{% if page == "data" %}
+  <p>Latest date in the database: {{ last or "no data yet" }}</p>
+{% else %}
+  <p>Demo screen. Retraining is not connected yet.</p>
+{% endif %}
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button>{{ admin_pages[page][1] }}</button>
+</form>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Predicted and actual</h1>
+<form class="filters">
+  {% include "partials/feature_select.html" %}
+  <label>From <input type="date" name="start" value="{{ start }}"></label>
+  <label>To <input type="date" name="end" value="{{ end }}"></label>
+  <button>Compare</button>
+</form>
+{% if error %}<p class="notice">{{ error }}</p>{% else %}
+  <p>{{ label }} ({{ unit }}), predicted one day ahead. Model trained on {{ trained[0] }} to {{ trained[1] }}.</p>
+  {% if overlap %}<p class="notice">These dates include training data, so the errors can look better than they are.</p>{% endif %}
+  <dl>{% for name, value in stats.items() %}<div><dt>{{ name }}</dt><dd>{{ "%.3f"|format(value) }}</dd></div>{% endfor %}</dl>
+  {% with names = ["Predicted", "Actual"] %}{% include "partials/line_chart.html" %}{% endwith %}
+  <table><tr><th>Date</th><th>Predicted</th><th>Actual</th><th>Difference</th></tr>
+    {% for r in rows|reverse %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</table>
+{% endif %}
+{% endblock %}

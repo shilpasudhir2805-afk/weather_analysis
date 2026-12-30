@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Trivandrum weather</h1>
+{% if latest %}
+  <p>Latest complete day: {{ latest[0] }}</p>
+  <dl>
+    {% for slug, f in features.items() %}
+      <div><dt><a href="{{ url_for('feature', slug=slug) }}">{{ f[0] }}</a></dt>
+      <dd>{{ latest[loop.index] }} <small>{{ f[2] }}</small></dd></div>
+    {% endfor %}
+  </dl>
+{% else %}
+  <p>No weather data yet. Load it into demo.db, then refresh this page.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+<label>Feature
+  <select name="feature">
+    {% for key, f in features.items() %}<option value="{{ key }}" {% if key == slug %}selected{% endif %}>{{ f[0] }}</option>{% endfor %}
+  </select>
+</label>
