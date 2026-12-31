@@ -5,10 +5,12 @@
 {% if page == "data" %}
   <p>Latest date in the database: {{ last or "no data yet" }}</p>
 {% else %}
-  <p>Demo screen. Retraining is not connected yet.</p>
+  {% include "partials/retraining.html" %}
 {% endif %}
+{% if page == "data" %}
 <form method="post">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <button>{{ admin_pages[page][1] }}</button>
 </form>
+{% endif %}
 {% endblock %}

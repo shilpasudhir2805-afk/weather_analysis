@@ -1,0 +1,39 @@
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+<form method="post" class="filters">
+  {{ token() }}<input type="hidden" name="action" value="train">
+  <label>Feature <select name="column">
+    <option value="all">All features</option>
+    {% for c, n in names.items() %}<option value="{{ c }}">{{ n }}</option>{% endfor %}
+  </select></label>
+  <label>Train from <input type="number" name="first" value="2022"></label>
+  <label>Train to <input type="number" name="last" value="2025"></label>
+  <label>Test year <input type="number" name="test" value="2026"></label>
+  <button {% if job.running %}disabled{% endif %}>Train model</button>
+</form>
+{% if job.message %}<p class="notice">{{ job.message }}</p>{% endif %}
+{% if job.running %}<script>setTimeout(() => location.reload(), 5000)</script>{% endif %}
+
+{% for column, name in names.items() %}
+  {% set mine = runs | selectattr("feature", "equalto", column) | list %}
+  <h2>{{ name }}</h2>
+  <p>In use: {% set on = mine | selectattr("active") | list %}
+    {% if on %}run #{{ on[0].id }} (trained {{ on[0].train_start }}–{{ on[0].train_end }}){% else %}original model{% endif %}</p>
+  {% if on %}<form method="post">{{ token() }}<input type="hidden" name="action" value="original">
+    <input type="hidden" name="column" value="{{ column }}"><button>Use original</button></form>{% endif %}
+  {% if mine %}<div class="scroll"><table>
+    <tr><th>Run</th><th>Trained</th><th>Tested</th><th>p,d,q</th><th>P,D,Q</th><th>K</th><th>AIC</th>
+        <th>MAE</th><th>RMSE</th><th>Bias</th><th>Yesterday MAE</th><th></th></tr>
+    {% for r in mine %}<tr>
+      <td>#{{ r.id }}</td><td>{{ r.train_start }}–{{ r.train_end }}</td><td>{{ r.test_year }} to {{ r.test_last }}</td>
+      <td>{{ r.p }},{{ r.d }},{{ r.q }}</td><td>{{ r.P_s }},{{ r.D_s }},{{ r.Q_s }}</td><td>{{ r.K }}</td>
+      <td>{{ "%.1f"|format(r.aic) }}</td>
+      {% for v in [r.mae, r.rmse, r.bias, r.baseline_mae] %}<td>{{ "%.3f"|format(v) }}</td>{% endfor %}
+      <td>{% if r.active %}In use{% else %}<form method="post">{{ token() }}
+        <input type="hidden" name="action" value="deploy"><input type="hidden" name="run_id" value="{{ r.id }}">
+        <button>Deploy</button></form>
+        <form method="post" onsubmit="return confirm('Delete run #{{ r.id }}?')">{{ token() }}
+        <input type="hidden" name="action" value="delete"><input type="hidden" name="run_id" value="{{ r.id }}">
+        <button>Delete</button></form>{% endif %}</td>
+    </tr>{% endfor %}
+  </table></div>{% endif %}
+{% endfor %}

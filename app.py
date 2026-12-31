@@ -10,10 +10,11 @@ from flask import Flask, abort, flash, g, redirect, render_template, request, se
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import ml
+import training
 
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(32)  # logins reset when the server restarts
-app.config["DATABASE"] = "demos.db"
+app.config["DATABASE"] = "demo.db"
 
 # slug: (menu label, database column, unit)
 FEATURES = {
@@ -132,7 +133,7 @@ def forecast():
     rows, trained, last, error = [], None, None, None
     try:
         if series.dropna().empty:
-            raise ValueError("No weather data in demos.db.")
+            raise ValueError("No weather data in demo.db.")
         series = series[:series.last_valid_index()]
         last = series.index[-1].date()
         pred, trained = ml.forecast(column, series, days)
@@ -157,7 +158,7 @@ def compare():
     rows, stats, trained, error = [], None, None, None
     try:
         if last is None:
-            raise ValueError("No weather data in demos.db.")
+            raise ValueError("No weather data in demo.db.")
         if start > end or (end - start).days > 1100:
             raise ValueError("Pick a start before the end, at most 3 years apart.")
         table, trained = ml.compare(column, series, pd.Timestamp(start), pd.Timestamp(end))
@@ -247,7 +248,32 @@ def update_data():
         flash(f"{script}: {lines[-1] if lines else 'done'}")
 
 
-@app.route("/admin")
+def retraining_action():
+    action = request.form.get("action")
+    columns = [f[1] for f in FEATURES.values()]
+    if action == "deploy":
+        ok = training.deploy(request.form.get("run_id", type=int))
+        flash("Model deployed." if ok else "That model file is missing.")
+    elif action == "delete":
+        ok = training.delete(request.form.get("run_id", type=int))
+        flash("Model deleted." if ok else "A model in use can't be deleted.")
+    elif action == "original" and request.form.get("column") in columns:
+        training.use_original(request.form["column"])
+        flash("Original model restored.")
+    elif action == "train":
+        first, last, test = (request.form.get(k, type=int) for k in ("first", "last", "test"))
+        chosen = request.form.get("column")
+        if None in (first, last, test) or not 2010 <= first <= last < test <= date.today().year:
+            flash("Use years from 2010, with the test year after the training years.")
+        elif chosen != "all" and chosen not in columns:
+            flash("Choose a feature.")
+        elif training.start(columns if chosen == "all" else [chosen], first, last, test):
+            flash("Training started.")
+        else:
+            flash("Training is already running.")
+
+
+@app.route("/admin", methods=["GET", "POST"])
 @app.route("/admin/<page>", methods=["GET", "POST"])
 @admin_required
 def admin(page="retraining"):
@@ -257,13 +283,16 @@ def admin(page="retraining"):
         if page == "data":
             update_data()
         else:
-            flash("Model retraining: demo only, nothing was changed.")
+            retraining_action()
         return redirect(url_for("admin", page=page))
-    return render_template("admin.html", page=page, last=last_date())
+    return render_template("admin.html", page=page, last=last_date(), job=training.status,
+                           runs=training.runs(),
+                           names={f[1]: f[0] for f in FEATURES.values()})
 
 
 with app.app_context():
     init_db()
+    training.init()
 
 if __name__ == "__main__":
     app.run(debug=True)

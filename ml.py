@@ -1,4 +1,5 @@
 """Use the saved SARIMAX models for forecasting and comparison."""
+import sqlite3
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +20,18 @@ def fourier(index, k_exog):
 
 
 def load(column):
-    return SARIMAXResults.load(str(MODEL_DIR / f"{column}.pkl"))
+    path = MODEL_DIR / f"{column}.pkl"  # original model
+    conn = sqlite3.connect(MODEL_DIR.parent / "demo.db", timeout=30)
+    try:
+        row = conn.execute("SELECT id FROM model_runs WHERE feature = ? AND active = 1",
+                           (column,)).fetchone()
+        if row:  # deployed model
+            path = MODEL_DIR / "runs" / f"{row[0]}.pkl"
+    except sqlite3.OperationalError:
+        pass  # no runs recorded yet
+    finally:
+        conn.close()
+    return SARIMAXResults.load(str(path))
 
 
 def training_range(model):
